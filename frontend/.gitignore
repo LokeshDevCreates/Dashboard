@@ -1,0 +1,83 @@
+# ======================================
+# Node / React
+# ======================================
+node_modules
+dist
+dist-ssr
+*.local
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Environment files
+.env
+.env.*.local
+
+# Editor configs
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Package manager lock files (ignore the ones you don’t use)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Test coverage
+coverage/
+
+# ======================================
+# Python / Django
+# ======================================
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Django migrations (keep only in prod-ready repos if needed)
+**/migrations/
+!**/migrations/__init__.py
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+*.egg-info/
+
+# SQLite database (if you use PostgreSQL/MySQL in prod)
+db.sqlite3
+
+# Python environment files
+*.env
+
+# Django logs / temp
+*.log
+local_settings.py
+media/
+staticfiles/
+
+# Byte-compiled / packages
+*.pyo
+*.pyd
+*.pkl
+*.pyc
+
+# ======================================
+# OS Specific
+# ======================================
+Thumbs.db
+ehthumbs.db

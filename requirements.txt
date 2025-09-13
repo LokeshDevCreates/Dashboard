@@ -1,0 +1,9 @@
+Django>=4.2
+djangorestframework
+django-cors-headers
+pandas
+openpyxl
+gunicorn
+python-jose>=3.3
+requests>=2.31
+djangorestframework-simplejwt>=5.2
