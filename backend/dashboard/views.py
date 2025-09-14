@@ -13,13 +13,17 @@ from rest_framework import status
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.utils import timezone
+from django.core.files.base import ContentFile
 from datetime import timedelta
 from jwt import PyJWKClient, decode as jwt_decode, InvalidTokenError
 from django.shortcuts import redirect
 import urllib.parse
 import jwt as pyjwt  # PyJWT
 import pandas as pd
-from .models import MicrosoftToken
+from .models import MicrosoftToken,UploadedExcel
+import os
+import uuid
+
 User = get_user_model()
 
 def get_o365_login_url(request):
@@ -159,41 +163,54 @@ class RefreshMsTokenView(APIView):
 
 class UploadExcelView(APIView):
     parser_classes = [MultiPartParser, FormParser]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request, format=None):
-        # 1) Validate file present
         if 'file' not in request.FILES:
             return Response({'error': 'No file provided. Use form field "file".'}, status=status.HTTP_400_BAD_REQUEST)
 
         file_obj = request.FILES['file']
-
-        # 2) Validate extension
         filename = file_obj.name.lower()
         if not (filename.endswith('.xlsx') or filename.endswith('.xls')):
             return Response({'error': 'Unsupported file type. Upload .xlsx or .xls'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # 3) Optional: allow the client to select a sheet by query param ?sheet=Sheet1
         sheet_name = request.query_params.get('sheet', None)
-        # 4) Optional: if client wants all sheets, pass sheet_name='None' or use sheet_name=None and sheet_name_param='all'
         all_sheets = request.query_params.get('all_sheets', 'false').lower() == 'true'
 
         try:
-            # read single sheet or all sheets
+            # Process Excel file
             if all_sheets:
-                # returns dict: {sheet_name: DataFrame}
-                sheets = pd.read_excel(file_obj, sheet_name=None, engine='openpyxl')
-                # convert each sheet to list of records
-                result = {}
-                for name, df in sheets.items():
-                    result[name] = df.fillna('').to_dict(orient='records')
-                return Response({'data': result}, status=status.HTTP_200_OK)
-
+                sheets = pd.read_excel(file_obj, sheet_name=None, engine="openpyxl")
+                result = {name: df.fillna("").to_dict(orient="records") for name, df in sheets.items()}
             else:
-                df = pd.read_excel(file_obj, sheet_name=sheet_name, engine='openpyxl')
-                # normalize NaNs to empty strings (optional)
-                data = df.fillna('').to_dict(orient='records')
-                return Response({'data': data}, status=status.HTTP_200_OK)
+                df = pd.read_excel(file_obj, sheet_name=sheet_name, engine="openpyxl")
+                result = df.fillna("").to_dict(orient="records")
+
+            # Save to DB
+            uploaded_excel = UploadedExcel.objects.create(
+                user=request.user,
+                file=file_obj,
+                parsed_data=result
+            )
+
+            return Response(
+                {"id": str(uploaded_excel.id), "data": result},
+                status=status.HTTP_201_CREATED
+            )
 
         except Exception as e:
-            # don't leak too much in prod; this is helpful during dev
-            return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class GetExcelDataView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            uploaded_excel = UploadedExcel.objects.get(pk=pk, user=request.user)
+            return Response(
+                {"id": str(uploaded_excel.id), "data": uploaded_excel.parsed_data},
+                status=status.HTTP_200_OK
+            )
+        except UploadedExcel.DoesNotExist:
+            return Response({"error": "File not found"}, status=status.HTTP_404_NOT_FOUND)

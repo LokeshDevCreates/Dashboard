@@ -1,4 +1,5 @@
 # dashboard/models.py
+import uuid
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
@@ -22,10 +23,12 @@ class MicrosoftToken(models.Model):
         return f"Microsoft tokens for {self.user}"
     
 class UploadedExcel(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="excels")
-    file = models.FileField(upload_to="excels/")  # raw file stored in MEDIA_ROOT
-    data_json = models.JSONField(blank=True, null=True)  # parsed JSON snapshot
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="excels")
+    file = models.FileField(upload_to="excels/")  # will save in MEDIA_ROOT/excels/
+    parsed_data = models.JSONField()  # stores parsed Excel as JSON
     uploaded_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.file.name} by {self.user.email}"
+        return f"Excel {self.id} uploaded by {self.user.username}"
+

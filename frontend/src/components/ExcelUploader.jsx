@@ -4,6 +4,7 @@ import axios from "axios";
 const ExcelUploader = ({ onDataUpload }) => {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
+  const token = localStorage.getItem("access");
 
   const handleFileChange = (e) => {
     setFile(e.target.files[0]);
@@ -23,14 +24,22 @@ const ExcelUploader = ({ onDataUpload }) => {
       const res = await axios.post(
         "http://127.0.0.1:8000/api/upload-excel/?sheet=Sheet1",
         formData,
-        { headers: { "Content-Type": "multipart/form-data" } }
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+            Authorization: `Bearer ${token}`,
+          },
+        }
       );
-      onDataUpload(res.data.data);
+
+      // ✅ Pass full response (id + data) to Dashboard
+      onDataUpload(res.data);
     } catch (err) {
-      console.error(err);
+      console.error(err.response?.data || err.message);
       alert("Upload failed!");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
@@ -50,11 +59,7 @@ const ExcelUploader = ({ onDataUpload }) => {
           strokeWidth="2"
           viewBox="0 0 24 24"
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M12 4v16m8-8H4"
-          />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
         </svg>
         {file ? file.name : "Choose File"}
       </label>
